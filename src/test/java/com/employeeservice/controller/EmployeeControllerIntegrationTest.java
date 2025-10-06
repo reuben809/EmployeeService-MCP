@@ -5,12 +5,14 @@ import com.employeeservice.entity.Department;
 import com.employeeservice.entity.Employee;
 import com.employeeservice.repository.DepartmentRepository;
 import com.employeeservice.repository.EmployeeRepository;
+import com.employeeservice.service.KeycloakAdminClientService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -41,6 +43,9 @@ class EmployeeControllerIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @MockBean
+    private KeycloakAdminClientService keycloakAdminClientService;
+
     private Department techDepartment;
     private Department salesDepartment;
 
@@ -61,6 +66,7 @@ class EmployeeControllerIntegrationTest {
     // --- CREATE Endpoints ---
     @Test
     @WithMockUser
+    @Transactional
     void createEmployee_withValidData_shouldSucceed() throws Exception {
         EmployeeCreateDto createDto = new EmployeeCreateDto("Jane", "Doe", "jane.doe@example.com", new BigDecimal("90000"), techDepartment.getId());
 
@@ -68,7 +74,9 @@ class EmployeeControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createDto)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName", is("Jane")));
+                .andExpect(jsonPath("$.firstName", is("Jane")))
+                .andExpect(jsonPath("$.lastName", is("Doe")))
+                .andExpect(jsonPath("$.email", is(createDto.getEmail())));
         assertEquals(1, employeeRepository.count());
     }
 
