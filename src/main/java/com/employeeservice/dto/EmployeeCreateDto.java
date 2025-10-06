@@ -14,7 +14,20 @@ public class EmployeeCreateDto {
     private String country;
     private BigDecimal salary;
     private UUID departmentId;
-    private String departmentName; // This is the correct declaration
+    private String departmentName;
+
+    public EmployeeCreateDto(String firstName, String lastName, String email, BigDecimal salary, UUID departmentId) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.email = email;
+        this.salary = salary;
+        this.departmentId = departmentId;
+    }
+
+    public EmployeeCreateDto() {
+    }
+
+
 
     // Getters and setters
     public String getFirstName() { return firstName; }
@@ -50,5 +63,5 @@ public class EmployeeCreateDto {
     public String getDepartmentName() { return departmentName; }
     public void setDepartmentName(String departmentName) { this.departmentName = departmentName; }
 
-    // The duplicate declaration at the end has been removed.
+
 }

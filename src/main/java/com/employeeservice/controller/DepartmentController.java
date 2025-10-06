@@ -5,6 +5,7 @@ import com.employeeservice.dto.DepartmentResponseDto;
 import com.employeeservice.entity.Department;
 import com.employeeservice.mapper.DepartmentMapper;
 import com.employeeservice.service.DepartmentService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -37,7 +38,7 @@ public class DepartmentController {
     }
 
     @PostMapping
-    public ResponseEntity<DepartmentResponseDto> createDepartment(@RequestBody DepartmentCreateDto departmentDto) {
+    public ResponseEntity<DepartmentResponseDto> createDepartment(@Valid @RequestBody DepartmentCreateDto departmentDto) {
         // Convert DTO → entity
         Department department = DepartmentMapper.fromCreateDto(departmentDto);
 

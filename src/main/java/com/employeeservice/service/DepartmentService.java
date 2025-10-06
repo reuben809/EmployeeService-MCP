@@ -28,7 +28,7 @@ public class DepartmentService {
 
     public Department getDepartmentById(UUID id) {
         return departmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Department with id " + id + " not found!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Department with id " + id + " not found!"));
     }
 
     public Department createDepartment(Department department) {

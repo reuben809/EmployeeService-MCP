@@ -10,6 +10,25 @@ public class EmployeePersonalUpdateDto {
     private String pinCode;
     private String country;
 
+    public EmployeePersonalUpdateDto(String firstName, String lastName, String email, String phoneNumber, String city, String state, String pinCode, String country) {
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.email = email;
+        this.phoneNumber = phoneNumber;
+        this.city = city;
+        this.state = state;
+        this.pinCode = pinCode;
+        this.country = country;
+    }
+
+    public EmployeePersonalUpdateDto() {}
+
+    public EmployeePersonalUpdateDto(String anthony, String stark, String mail) {
+        this.firstName = anthony;
+        this.lastName = stark;
+        this.email = mail;
+    }
+
     // Getters and setters
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = firstName; }

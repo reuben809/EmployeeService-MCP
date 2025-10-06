@@ -1,12 +1,10 @@
 package com.employeeservice.repository;
 
 import com.employeeservice.entity.Department;
-import com.sun.xml.txw2.annotation.XmlNamespace;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.Optional;
 

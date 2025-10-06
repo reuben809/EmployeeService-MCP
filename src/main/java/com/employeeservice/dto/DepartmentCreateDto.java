@@ -1,6 +1,10 @@
 package com.employeeservice.dto;
 
-public class DepartmentCreateDto {
+import jakarta.validation.constraints.NotBlank;
+
+public class DepartmentCreateDto
+{
+    @NotBlank(message = "Department name cannot be blank")
     private String name;
 
     public DepartmentCreateDto(String name) {
