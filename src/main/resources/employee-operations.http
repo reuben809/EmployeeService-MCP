@@ -1,0 +1,206 @@
+### Get Keycloak Token (as Admin or Director)
+POST http://localhost:9080/realms/employee-realm/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=employee-service-client&client_secret=zLzs8CZjzWj9mesleR30RoHCdrrR94q5
+
+> {%
+    client.global.set("auth_token", response.body.access_token);
+%}
+
+###
+
+### Get All Departments
+GET http://localhost:8081/api/v1/departments
+Authorization: Bearer {{auth_token}}
+
+###
+
+### Create HR Department (if it doesn't exist)
+POST http://localhost:8081/api/v1/departments
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "name": "HR"
+}
+
+> {%
+    client.global.set("hr_department_id", response.body.id);
+%}
+
+###
+
+### Get All Employees
+GET http://localhost:8081/api/v1/employees
+Authorization: Bearer {{auth_token}}
+
+###
+
+### Create Employee - David Blla in HR Department
+POST http://localhost:8081/api/v1/employees
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "firstName": "David",
+  "lastName": "Blla",
+  "email": "david.blla@company.com",
+  "phoneNumber": "+1-555-0123",
+  "city": "New York",
+  "state": "NY",
+  "pinCode": "10001",
+  "country": "USA",
+  "salary": 75000.00,
+  "departmentId": "{{hr_department_id}}",
+  "departmentName": "HR"
+}
+
+###
+
+### Search for David Blla
+GET http://localhost:8081/api/v1/employees/search?firstName=David&lastName=Blla
+Authorization: Bearer {{auth_token}}
+
+###
+
+### Get Employee by Email
+GET http://localhost:8081/api/v1/employees/email/david.blla@company.com
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.global.set("employee_id", response.body.id);
+%}
+
+###
+
+### Get Employee by ID
+GET http://localhost:8081/api/v1/employees/{{employee_id}}
+Authorization: Bearer {{auth_token}}
+
+###
+
+### Update Employee Personal Info (firstName, lastName, email, phoneNumber, city, state, pinCode, country)
+PUT http://localhost:8081/api/v1/employees/{{employee_id}}/personal-info
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "firstName": "David",
+  "lastName": "Blla Updated",
+  "email": "david.blla.updated@company.com",
+  "phoneNumber": "+1-555-9999",
+  "city": "Los Angeles",
+  "state": "CA",
+  "pinCode": "90001",
+  "country": "USA"
+}
+
+###
+
+### Update Employee Salary
+PUT http://localhost:8081/api/v1/employees/{{employee_id}}/salary
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "salary": 85000.00
+}
+
+###
+
+### Assign Employee to Department
+PUT http://localhost:8081/api/v1/employees/{{employee_id}}/department/{{hr_department_id}}
+Authorization: Bearer {{auth_token}}
+
+###
+
+### Delete Employee
+DELETE http://localhost:8081/api/v1/employees/{{employee_id}}
+Authorization: Bearer {{auth_token}}
+
+###
+
+### Search Employees by Salary Range
+GET http://localhost:8081/api/v1/employees/salary-range?minSalary=70000&maxSalary=100000
+Authorization: Bearer {{auth_token}}
+
+###
+
+### Complex Employee Search (POST with criteria)
+POST http://localhost:8081/api/v1/employees/search/complex
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "firstName": "David",
+  "lastName": "Blla",
+  "email": "david.blla@company.com",
+  "city": "New York",
+  "state": "NY",
+  "country": "USA",
+  "minSalary": 50000,
+  "maxSalary": 100000,
+  "departmentId": "{{hr_department_id}}"
+}
+
+###
+
+### Bulk Create Employees
+POST http://localhost:8081/api/v1/employees/bulk
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+[
+  {
+    "firstName": "Alice",
+    "lastName": "Johnson",
+    "email": "alice.johnson@company.com",
+    "phoneNumber": "+1-555-0301",
+    "city": "Seattle",
+    "state": "WA",
+    "pinCode": "98101",
+    "country": "USA",
+    "salary": 88000.00,
+    "departmentId": "{{hr_department_id}}",
+    "departmentName": "HR"
+  },
+  {
+    "firstName": "Bob",
+    "lastName": "Williams",
+    "email": "bob.williams@company.com",
+    "phoneNumber": "+1-555-0302",
+    "city": "Boston",
+    "state": "MA",
+    "pinCode": "02101",
+    "country": "USA",
+    "salary": 92000.00,
+    "departmentId": "{{hr_department_id}}",
+    "departmentName": "HR"
+  }
+]
+
+###
+
+### Get Department by ID
+GET http://localhost:8081/api/v1/departments/{{hr_department_id}}
+Authorization: Bearer {{auth_token}}
+
+###
+
+### Update Department
+PUT http://localhost:8081/api/v1/departments/{{hr_department_id}}
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
+{
+  "name": "Human Resources Department"
+}
+
+###
+
+### Delete Department
+DELETE http://localhost:8081/api/v1/departments/{{hr_department_id}}
+Authorization: Bearer {{auth_token}}
+
+###
