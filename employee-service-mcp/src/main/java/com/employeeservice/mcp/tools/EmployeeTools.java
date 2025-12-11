@@ -1,5 +1,8 @@
 package com.employeeservice.mcp.tools;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
@@ -96,6 +99,69 @@ public class EmployeeTools {
         } catch (Exception e) {
             logger.error("Error creating employee", e);
             return "Error creating employee: " + e.getMessage();
+        }
+    }
+
+    @Tool(
+            name = "bulk_create_employees",
+            description = """
+        Create multiple employees at once in the Employee Management System.
+        Accepts a JSON array of employee objects. Each employee must include `firstName`, `lastName`, and `departmentName`.
+        Optional fields: `email`, `salary`, `phoneNumber`, `city`, `state`, `pinCode`, `country`.
+        Returns the list of created employees with assigned IDs.
+        """
+    )
+    public String bulkCreateEmployees(@ToolParam(
+            description = """
+            A JSON string representing an array of employee objects. Example:
+            [
+              { "firstName": "Alice", "lastName": "Smith", "departmentName": "Engineering", "salary": 85000 },
+              { "firstName": "Bob", "lastName": "Jones", "departmentName": "Marketing", "email": "bob.j@company.com" }
+            ]
+            """)
+                                      String employeesJson) {
+
+        logger.info("MCP Tool: bulk_create_employees called with {} characters", employeesJson.length());
+
+        try {
+            // Parse JSON into List<Map<String, Object>>
+            ObjectMapper objectMapper = new ObjectMapper();
+            List<Map<String, Object>> employeeList = objectMapper.readValue(
+                    employeesJson,
+                    new TypeReference<List<Map<String, Object>>>() {}
+            );
+
+            // Validate minimum required fields
+            for (int i = 0; i < employeeList.size(); i++) {
+                Map<String, Object> emp = employeeList.get(i);
+                if (emp.get("firstName") == null || emp.get("lastName") == null || emp.get("departmentName") == null) {
+                    return "Error in employee #" + (i + 1) + ": Missing required fields (firstName, lastName, departmentName).";
+                }
+            }
+
+            // Call bulk API
+            Object result = employeeServiceWebClient.post()
+                    .uri("/api/v1/employees/bulk")
+                    .bodyValue(employeeList)
+                    .retrieve()
+                    .bodyToMono(Object.class)
+                    .block();
+
+            logger.info("Bulk creation successful. Created {} employees.", employeeList.size());
+            return "Successfully created " + employeeList.size() + " employees: " + objectMapper.writeValueAsString(result);
+
+        } catch (WebClientResponseException e) {
+            String errorMsg = "HTTP " + e.getStatusCode() + ": " + e.getResponseBodyAsString();
+            logger.error("Bulk employee creation failed: {}", errorMsg);
+            return "Failed to create employees: " + errorMsg;
+
+        } catch (JsonProcessingException e) {
+            logger.error("Invalid JSON input", e);
+            return "Invalid JSON format: " + e.getMessage();
+
+        } catch (Exception e) {
+            logger.error("Unexpected error in bulk_create_employees", e);
+            return "Error: " + e.getMessage();
         }
     }
 

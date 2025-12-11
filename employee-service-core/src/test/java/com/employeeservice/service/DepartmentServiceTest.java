@@ -11,12 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.config.ObjectPostProcessor;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,20 +33,9 @@ class DepartmentServiceTest {
 
     @BeforeEach
     void setup() {
-        ObjectPostProcessor<Object> objectPostProcessor = new ObjectPostProcessor<>() {
-            @Override
-            public <O> O postProcess(O object) {
-                return object;
-            }
-        };
-
-        AuthenticationManagerBuilder authBuilder = new AuthenticationManagerBuilder(objectPostProcessor);
-
-        Map<Class<?>, Object> sharedObjects = new HashMap<>();
-        // Add shared objects if needed, e.g. ServletContext
-
-        HttpSecurity httpSecurity = new HttpSecurity(objectPostProcessor, authBuilder, sharedObjects);
+        // Test setup - repositories are cleared in @AfterEach
     }
+
     @AfterEach
     void tearDown() {
         employeeRepository.deleteAll();
@@ -121,21 +105,20 @@ class DepartmentServiceTest {
 
         assertThat(exception.getMessage()).isEqualTo("Department with id "+ randomId +" not found!");
     }
-    
-    // Update Test
+
     @Test
     void updateDepartment_ShouldUpdateDepartment_whenDepartmentExists() {
-        //Given 
+        //Given
         Department department = new Department();
         department.setName("Engineering");
         Department saved = departmentRepository.save(department);
 
         DepartmentCreateDto dto = new DepartmentCreateDto("HR");
-        
-        //When 
+
+        //When
         Department updated = departmentService.updateDepartment(saved.getId(), dto);
-        
-        //Assert 
+
+        //Assert
         assertThat(updated.getName()).isEqualTo("HR");
         assertThat(departmentRepository.findById(saved.getId()))
                 .isPresent()
@@ -155,7 +138,7 @@ class DepartmentServiceTest {
 
         assertThat(exception.getMessage()).isEqualTo("Department with id "+ randomId +" not found!");
     }
-    // Delete
+
     @Test
     void deleteDepartment_ShouldDeleteDepartment_whenNoEmployeesAssigned() {
         Department department = new Department();
@@ -167,8 +150,8 @@ class DepartmentServiceTest {
 
         // Assert
         assertThat(departmentRepository.findById(saved.getId())).isEmpty();
-
     }
+
     @Test
     void deleteDepartment_ShouldThrowException_whenDepartmentDoesNotExist() {
         UUID randomId = UUID.randomUUID();
@@ -199,23 +182,22 @@ class DepartmentServiceTest {
         assertThat(departmentRepository.findById(saved.getId())).isPresent();
     }
 
-// Get DepartmetnBy name
-@Test
-void getDepartmentByName_ShouldReturnDepartment_whenNameExists() {
-    Department dept = new Department();
-    dept.setName("Marketing");
-    departmentRepository.save(dept);
+    @Test
+    void getDepartmentByName_ShouldReturnDepartment_whenNameExists() {
+        Department dept = new Department();
+        dept.setName("Marketing");
+        departmentRepository.save(dept);
 
-    Department found = departmentService.getDepartmentByName("Marketing");
+        Department found = departmentService.getDepartmentByName("Marketing");
 
-    assertThat(found).isNotNull();
-    assertThat(found.getName()).isEqualTo("Marketing");
-}
+        assertThat(found).isNotNull();
+        assertThat(found.getName()).isEqualTo("Marketing");
+    }
 
     @Test
     void getDepartmentByName_ShouldThrowException_whenNameNotFound() {
         assertThrows(ResourceNotFoundException.class,
                 () -> departmentService.getDepartmentByName("NonExistent"));
     }
-
 }
+

@@ -1,93 +1,602 @@
-# Employee-project
+# Employee Service - AI-Powered Employee Management System
 
+A modern, microservices-based employee management system that integrates AI capabilities through the **Model Context Protocol (MCP)** and **Spring AI**. This system allows AI assistants (like Claude, ChatGPT, or LM Studio) to interact with employee and department data through natural language.
 
+## 🎯 Project Overview
 
-## Getting started
+The Employee Service consists of two main components:
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- **Employee Service Core**: RESTful backend API with business logic, security, and database management
+- **Employee Service MCP**: AI interface layer that exposes tools via the Model Context Protocol
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+This architecture enables seamless AI integration while maintaining security, scalability, and clean separation of concerns.
 
-## Add your files
+## 🌟 Key Features
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- **AI-Ready Tools**: Expose employee/department operations to AI assistants via MCP
+- **Multi-Tenant Security**: Role-based access control (RBAC) using Keycloak
+- **Fine-grained Authorization**: Policy-based access control using Open Policy Agent (OPA)
+- **RESTful APIs**: Complete REST endpoints for employee and department management
+- **Database**: PostgreSQL for reliable data persistence
+- **Cloud-Ready**: Docker-based deployment with docker-compose orchestration
+- **LM Studio Integration**: Full support for local LLM models via LM Studio
+- **Spring AI Integration**: Native Spring Boot integration with LLM providers
+
+## 📋 Prerequisites
+
+### System Requirements
+- **Java 17+** (currently using Java 17)
+- **Maven 3.8+**
+- **Docker & Docker Compose** (for infrastructure services)
+- **LM Studio** (optional, for local LLM inference)
+
+### Software Versions
+- Spring Boot 3.3.5
+- Spring AI 1.1.0
+- Keycloak 22.0.5
+- PostgreSQL 15+
+- Open Policy Agent (OPA)
+
+## 🚀 Quick Start
+
+### 1. Clone the Repository
+```bash
+git clone <repository-url>
+cd EmployeeService
+```
+
+### 2. Build the Project
+```bash
+mvn clean install -DskipTests
+```
+
+This will compile both modules:
+- `employee-service-core-0.0.1-SNAPSHOT.jar`
+- `employee-service-mcp-0.0.1-SNAPSHOT.jar`
+
+### 3. Start Infrastructure Services
+
+Start PostgreSQL, Keycloak, and OPA:
+```bash
+docker-compose up -d
+```
+
+**Service Endpoints:**
+- PostgreSQL: `localhost:5332` (user: `admin`, password: `password`)
+- Keycloak: `http://localhost:9080` (admin: `admin`, password: `admin`)
+- OPA: `http://localhost:8181`
+
+### 4. Start the Core Service
+```bash
+java -jar employee-service-core/target/employee-service-core-0.0.1-SNAPSHOT.jar
+```
+
+**API URL:** `http://localhost:8081`
+
+### 5. Start the MCP Server
+```bash
+java -jar employee-service-mcp/target/employee-service-mcp-0.0.1-SNAPSHOT.jar
+```
+
+**MCP Server URL:** `http://localhost:8082` (SSE transport)
+
+### 6. Configure LM Studio Connection (Optional)
+
+If using LM Studio for local LLM inference, add the following to `employee-service-mcp/src/main/resources/application.properties`:
+
+```properties
+# LM Studio Configuration
+spring.ai.openai.api-key=lm-studio-local
+spring.ai.openai.base-url=http://localhost:1234/v1
+spring.ai.openai.chat.options.model=local-model
+```
+
+## 📚 API Documentation
+
+### Core Service APIs
+
+#### Employee Management
+
+**Create Employee**
+```bash
+POST /api/v1/employees
+Content-Type: application/json
+
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "departmentName": "Engineering",
+  "email": "john.doe@company.com",
+  "salary": 75000,
+  "phoneNumber": "+1-555-1234",
+  "city": "San Francisco",
+  "state": "CA",
+  "pinCode": "94105",
+  "country": "USA"
+}
+```
+
+**Get All Employees**
+```bash
+GET /api/v1/employees
+```
+
+**Get Employee by ID**
+```bash
+GET /api/v1/employees/{id}
+```
+
+**Update Employee**
+```bash
+PUT /api/v1/employees/{id}
+Content-Type: application/json
+```
+
+**Delete Employee**
+```bash
+DELETE /api/v1/employees/{id}
+```
+
+**Search Employees**
+```bash
+GET /api/v1/employees/search?firstName=John&departmentName=Engineering
+```
+
+#### Department Management
+
+**Create Department**
+```bash
+POST /api/v1/departments
+Content-Type: application/json
+
+{
+  "name": "Engineering"
+}
+```
+
+**Get All Departments**
+```bash
+GET /api/v1/departments
+```
+
+**Get Department by ID**
+```bash
+GET /api/v1/departments/{id}
+```
+
+**Update Department**
+```bash
+PUT /api/v1/departments/{id}
+Content-Type: application/json
+
+{
+  "name": "Software Engineering"
+}
+```
+
+**Delete Department** (only if no employees assigned)
+```bash
+DELETE /api/v1/departments/{id}
+```
+
+### MCP Tools
+
+The MCP Server exposes the following tools to AI assistants:
+
+#### Employee Tools
+- `create_employee` - Create a new employee with full details
+- `list_employees` - Retrieve all employees with optional filtering
+- `get_employee` - Get details of a specific employee
+- `update_employee` - Update employee information
+- `delete_employee` - Remove an employee from the system
+- `search_employees` - Search employees by various criteria
+
+#### Department Tools
+- `create_department` - Create a new department
+- `list_departments` - Get all departments
+- `get_department` - Get specific department details
+- `update_department` - Update department information
+- `delete_department` - Remove a department
+
+## 🔐 Security Architecture
+
+### Authentication Flow
+1. **MCP Server** requests JWT token from Keycloak using client credentials
+2. Token is included in all requests to Core Service
+3. **Core Service** validates token with Keycloak
+
+### Authorization Flow
+1. Core Service receives authenticated request
+2. Consults **Open Policy Agent (OPA)** for authorization decision
+3. Request is allowed/denied based on policy rules (`.rego` files)
+
+### Keycloak Setup
+
+**Initial Admin Access:**
+- URL: `http://localhost:9080`
+- Username: `admin`
+- Password: `admin`
+
+**Create Service Account (for MCP Server):**
+1. Navigate to Clients → Create Client
+2. Set Client ID: `employee-service-mcp`
+3. Enable "Client Authentication"
+4. Configure CORS origins: `http://localhost:8082`
+5. Set Valid Redirect URIs: `http://localhost:8082/*`
+
+## 🤖 LM Studio Integration Guide
+
+### What is LM Studio?
+
+LM Studio is a desktop application that allows you to run large language models locally on your machine. This is useful for:
+- **Privacy**: Keep conversations on your local machine
+- **Cost**: Eliminate API calls to commercial LLM providers
+- **Control**: Full control over model selection and parameters
+
+### Installing LM Studio
+
+1. Download from: https://lmstudio.ai/
+2. Install on your system
+3. Download a model (e.g., Mistral 7B, Llama 2)
+4. Start the LM Studio server
+
+### Starting LM Studio Server
+
+1. Open LM Studio
+2. Go to **Local Server** tab
+3. Select your model from the dropdown
+4. Click **Start Server**
+5. Default URL: `http://localhost:1234/v1`
+
+### Connecting to MCP Server
+
+Update `employee-service-mcp/src/main/resources/application.properties`:
+
+```properties
+# OpenAI-compatible API endpoint (for LM Studio)
+spring.ai.openai.base-url=http://localhost:1234/v1
+spring.ai.openai.api-key=local-model-key
+
+# Chat options
+spring.ai.openai.chat.options.model=mistral
+spring.ai.openai.chat.options.temperature=0.7
+spring.ai.openai.chat.options.max-tokens=2000
+```
+
+### Using with Claude Desktop / Cline
+
+To use the MCP Server with Claude Desktop or Cline extension:
+
+1. Configure Claude client to connect to MCP Server:
+```json
+{
+  "mcpServers": {
+    "employee-service": {
+      "command": "bash",
+      "args": ["-c", "curl http://localhost:8082/sse"],
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}
+```
+
+2. The available tools will be automatically loaded from the MCP Server
+
+3. You can now interact with employee/department data using natural language:
+   - "Create a new employee named Jane Smith in Engineering"
+   - "List all employees in the Sales department"
+   - "Update John's salary to 85000"
+
+## 📁 Project Structure
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/Reuben.Joseph/employee-project.git
-git branch -M main
-git push -uf origin main
+EmployeeService/
+├── README.md                          # This file
+├── ARCHITECTURE.md                    # Detailed architecture documentation
+├── docker-compose.yml                 # Docker services orchestration
+├── pom.xml                           # Maven parent POM
+├── mvnw / mvnw.cmd                   # Maven wrapper scripts
+│
+├── employee-service-core/            # Core REST API service
+│   ├── src/main/java/com/employeeservice/
+│   │   ├── EmployeeServiceApplication.java
+│   │   ├── config/                   # Spring configuration
+│   │   ├── controller/               # REST endpoints
+│   │   ├── service/                  # Business logic
+│   │   ├── repository/               # Data access layer
+│   │   ├── entity/                   # JPA entities
+│   │   ├── dto/                      # Data transfer objects
+│   │   ├── mapper/                   # DTO mappers
+│   │   ├── exception/                # Custom exceptions
+│   │   └── security/                 # Security configuration
+│   ├── src/main/resources/
+│   │   ├── application.properties    # Configuration
+│   │   └── db/changelog/             # Liquibase migrations
+│   └── pom.xml
+│
+├── employee-service-mcp/             # MCP Server (AI Interface)
+│   ├── src/main/java/com/employeeservice/mcp/
+│   │   ├── McpServerApplication.java
+│   │   ├── tools/
+│   │   │   ├── EmployeeTools.java   # Employee MCP tools
+│   │   │   └── DepartmentTools.java # Department MCP tools
+│   │   └── config/                   # Spring & MCP configuration
+│   ├── src/main/resources/
+│   │   └── application.properties
+│   └── pom.xml
+│
+├── opa/                              # Open Policy Agent policies
+│   ├── Dockerfile
+│   └── employee_authz.rego          # Authorization policies
+│
+└── docs/                             # Documentation
+    └── MCP_TESTING_GUIDE.md         # Testing guide for MCP
 ```
 
-## Integrate with your tools
+## 🧪 Testing
 
-- [ ] [Set up project integrations](https://gitlab.com/Reuben.Joseph/employee-project/-/settings/integrations)
+### Unit Tests
 
-## Collaborate with your team
+Run unit tests for core service:
+```bash
+mvn test -Dtest=EmployeeServiceTest
+mvn test -Dtest=DepartmentServiceTest
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### Integration Tests
 
-## Test and Deploy
+Run integration tests:
+```bash
+mvn verify
+```
 
-Use the built-in continuous integration in GitLab.
+### Manual API Testing
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+Using curl:
+```bash
+# Create a department
+curl -X POST http://localhost:8081/api/v1/departments \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Engineering"}'
 
-***
+# List all employees
+curl http://localhost:8081/api/v1/employees
 
-# Editing this README
+# Create an employee
+curl -X POST http://localhost:8081/api/v1/employees \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName":"John",
+    "lastName":"Doe",
+    "departmentName":"Engineering",
+    "email":"john@company.com",
+    "salary":75000
+  }'
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Using HTTP files:
+- See `employee-service-core/src/main/resources/employee-operations.http`
+- Open in IntelliJ IDEA or VS Code with REST Client extension
 
-## Suggestions for a good README
+## 🔧 Configuration
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Environment Variables
 
-## Name
-Choose a self-explaining name for your project.
+Create a `.env` file in the project root:
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```env
+# Database
+DB_USER=admin
+DB_PASSWORD=password
+DB_PORT=5332
+DB_NAME=employee_db
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+# Keycloak
+KEYCLOAK_ADMIN=admin
+KEYCLOAK_PASSWORD=admin
+KEYCLOAK_PORT=9080
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+# Core Service
+CORE_SERVICE_PORT=8081
+CORE_SERVICE_JVM_OPTS=-Xmx512m -Xms256m
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+# MCP Service
+MCP_SERVICE_PORT=8082
+MCP_SERVICE_JVM_OPTS=-Xmx256m -Xms128m
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+# OPA
+OPA_PORT=8181
+OPA_LOG_LEVEL=debug
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+# LM Studio (if using local LLM)
+LM_STUDIO_URL=http://localhost:1234/v1
+LM_STUDIO_MODEL=mistral
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Application Properties
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+#### Core Service (`employee-service-core/src/main/resources/application.properties`)
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+```properties
+spring.application.name=employee-service-core
+server.port=8081
+server.servlet.context-path=/
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+# Database Configuration
+spring.datasource.url=jdbc:postgresql://localhost:5332/employee_db
+spring.datasource.username=admin
+spring.datasource.password=password
+spring.jpa.hibernate.ddl-auto=validate
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+# Keycloak Configuration
+spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:9080/realms/master
 
-## License
-For open source projects, say how it is licensed.
+# OPA Configuration
+opa.url=http://localhost:8181
+opa.policy-path=/data/employee_authz
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+# Logging
+logging.level.root=INFO
+logging.level.com.employeeservice=DEBUG
+```
+
+#### MCP Service (`employee-service-mcp/src/main/resources/application.properties`)
+
+```properties
+spring.application.name=employee-service-mcp
+server.port=8082
+
+# Core Service URL
+core-service.url=http://localhost:8081
+
+# Keycloak Configuration
+spring.security.oauth2.client.registration.employee-service-core.client-id=employee-service-mcp
+spring.security.oauth2.client.registration.employee-service-core.client-secret=<your-client-secret>
+spring.security.oauth2.client.provider.employee-service-core.token-uri=http://localhost:9080/realms/master/protocol/openid-connect/token
+
+# Spring AI / LM Studio Configuration (optional)
+spring.ai.openai.base-url=http://localhost:1234/v1
+spring.ai.openai.api-key=local-model-key
+```
+
+## 📊 Data Models
+
+### Employee Entity
+
+```json
+{
+  "id": "uuid",
+  "firstName": "string",
+  "lastName": "string",
+  "email": "string",
+  "phoneNumber": "string",
+  "salary": "decimal",
+  "city": "string",
+  "state": "string",
+  "pinCode": "string",
+  "country": "string",
+  "departmentName": "string",
+  "createdAt": "timestamp",
+  "updatedAt": "timestamp"
+}
+```
+
+### Department Entity
+
+```json
+{
+  "id": "uuid",
+  "name": "string",
+  "createdAt": "timestamp",
+  "updatedAt": "timestamp"
+}
+```
+
+## 🚦 Service Status & Health Checks
+
+### Health Check Endpoints
+
+```bash
+# Core Service health
+curl http://localhost:8081/actuator/health
+
+# MCP Server status (if health endpoint is configured)
+curl http://localhost:8082/actuator/health
+
+# OPA health
+curl http://localhost:8181/health
+```
+
+## 🛠️ Troubleshooting
+
+### Port Already in Use
+```bash
+# Find and kill process using port 8081
+lsof -i :8081
+kill -9 <PID>
+```
+
+### Database Connection Issues
+```bash
+# Check PostgreSQL is running
+docker ps | grep postgres
+
+# Access database directly
+psql -h localhost -p 5332 -U admin -d employee_db
+```
+
+### Keycloak Not Responding
+```bash
+# Check Keycloak container
+docker logs keycloak
+
+# Restart Keycloak
+docker restart keycloak
+```
+
+### LM Studio Connection Issues
+1. Ensure LM Studio is running: `http://localhost:1234`
+2. Check that a model is loaded and server is started
+3. Verify network connectivity: `curl http://localhost:1234/v1/models`
+4. Check MCP Server logs for connection errors
+
+## 📝 Logging
+
+### Enable Debug Logging
+
+Update `application.properties`:
+```properties
+logging.level.com.employeeservice=DEBUG
+logging.level.org.springframework.security=DEBUG
+logging.level.org.springframework.ai=DEBUG
+```
+
+View logs:
+```bash
+# Core Service logs
+tail -f employee-service-core.log
+
+# MCP Server logs
+tail -f employee-service-mcp.log
+
+# Docker container logs
+docker logs -f postgres
+docker logs -f keycloak
+docker logs -f opa
+```
+
+## 🤝 Contributing
+
+1. Create a feature branch: `git checkout -b feature/your-feature`
+2. Commit changes: `git commit -am 'Add your feature'`
+3. Push to branch: `git push origin feature/your-feature`
+4. Open a Pull Request
+
+## 📜 License
+
+This project is licensed under the MIT License - see LICENSE file for details.
+
+## 📞 Support
+
+For issues, questions, or suggestions:
+1. Check existing documentation in `/docs`
+2. Review test files for usage examples
+3. Check MCP_TESTING_GUIDE.md for testing procedures
+4. Open an issue on the repository
+
+## 🎓 Additional Resources
+
+- [Spring Boot Documentation](https://spring.io/projects/spring-boot)
+- [Spring AI Documentation](https://spring.io/projects/spring-ai)
+- [Model Context Protocol](https://modelcontextprotocol.io/)
+- [Keycloak Documentation](https://www.keycloak.org/documentation)
+- [Open Policy Agent](https://www.openpolicyagent.org/)
+- [LM Studio](https://lmstudio.ai/)
+- [Spring Security OAuth2](https://spring.io/projects/spring-security-oauth2-resource-server)
+
+---
+
+**Last Updated:** December 11, 2025  
+**Version:** 0.0.1-SNAPSHOT
+
